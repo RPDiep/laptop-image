@@ -1,0 +1,3 @@
+# Root filesystem for new installs (bootc-image-builder, bootc install): btrfs, as on Kinoite.
+[install.filesystem.root]
+type = "btrfs"

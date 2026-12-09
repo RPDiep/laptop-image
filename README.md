@@ -14,7 +14,7 @@ nothing personal; the personal configs (dotfiles, SSH config) live in a separate
 | `Containerfile`, `build_files/build.sh` | Packages, services, initramfs. Add RPMs here. |
 | `system_files/` | Copied into `/` of the image (PAM, portals, env, logind, units, fonts). |
 | `system_files/usr/share/laptop-image/flatpaks.list` | Flathub apps, installed system-wide on boot and updated daily. |
-| `iso/build-iso.sh` | Builds the installer ISO. |
+| `iso/get-iso.sh` | Downloads and verifies the official Kinoite installer ISO. |
 | `.github/workflows/build.yml` | Builds and pushes the image: weekly, on push, or by hand. |
 | private dotfiles repo | Configs for `~` and the script that copies SSH keys/KWallet from the old laptop. |
 
@@ -49,24 +49,30 @@ Key decisions:
    ```bash
    cd ~/Claude/laptop/silverblue/image && git remote add origin git@github.com:RPDiep/laptop-image.git && git push -u origin main
    ```
-3. Watch **Actions → build-image**: the first build takes ~20–30 min. It must end green.
+3. Watch **Actions → build-image**: the first build takes ~10 min. It must end green.
 4. Check **Packages → laptop-image → Package settings**: visibility **Public** (it should inherit this from the
    repository; if not, set it there). Then nothing on the laptop needs a password to update.
 
 The workflow runs daily at 04:00 UTC, on every push that changes the image, and from **Actions → Run workflow**.
 
-## Part 2: build the installer ISO (on the old laptop, ~20 min)
+## Part 2: installer USB stick (on the old laptop, ~10 min)
 
-1. Run:
+You install the official Fedora Kinoite ISO and switch to this image afterwards. (A custom ISO via
+bootc-image-builder doesn't work for Fedora 45: its build root uses CentOS 9's rpm, which can't read Fedora 45 packages.)
+
+1. Download and verify the ISO (Fedora's GPG key + SHA-256), saved in `~/Downloads`:
    ```bash
-   ~/Claude/laptop/silverblue/iso/build-iso.sh
+   ~/Claude/laptop/silverblue/image/iso/get-iso.sh
    ```
-   - It pulls the image from ghcr.io and builds `iso/output/bootiso/install.iso`.
-     It needs ~25 GB free in `~/.cache/laptop-image-iso` (root's podman storage is kept there, not in `/var`).
-   - User `rene` gets the same password as on this laptop: the script copies its hash from `/etc/shadow`
-     into the ISO (so the migrated KWallet unlocks at login). `--ask-password` sets a new one instead.
-   - Wipe the USB stick after the install: the hash can be attacked offline. `--local` builds the image from this checkout instead of pulling it.
-2. Write the ISO to a USB stick with Fedora Media Writer (“Select .iso file”).
+2. Plug in a USB stick (8 GB+, it gets erased) and find its device name by size and `TRAN usb`:
+   ```bash
+   lsblk -o NAME,SIZE,TRAN,MODEL
+   ```
+3. Write it (replace `sdX` by the whole disk, e.g. `sdb`; `nvme0n1` is the laptop's own disk):
+   ```bash
+   sudo dd if=$HOME/Downloads/Fedora-Kinoite-Installer-45-1.4.x86_64.iso of=/dev/sdX bs=4M status=progress oflag=direct conv=fsync
+   ```
+   Or use Fedora Media Writer → "Select .iso file".
 
 ## Part 3: install (new laptop, ~20 min)
 
@@ -74,24 +80,22 @@ The workflow runs daily at 04:00 UTC, on every push that changes the image, and 
    - Secure Boot **on**, TPM 2.0 **on**.
    - If you will boot docked with the lid closed: enable **Thunderbolt/USB-C boot support and pre-boot modules**
      (wording differs per vendor), otherwise the dock keyboard and screen don't work at the LUKS PIN prompt.
-2. Boot the USB stick. The graphical installer opens.
-3. **Installation Destination**: select the internal disk → *Storage configuration: Automatic*
-   → tick **Encrypt my data** → *Done*.
-   - Delete all existing partitions (*Reclaim space → Delete all*).
-   - Choose a LUKS passphrase. It stays valid until Part 4 step 5; keep it in Bitwarden for now.
-4. **Begin Installation**, reboot when done, remove the stick.
-5. Enter the LUKS passphrase, log in at the Plasma login screen (pick session **niri**; it is remembered).
+2. Boot the USB stick and start the installer.
+3. Language **English (United States)**, keyboard **us**, time zone **Europe/Amsterdam**.
+4. **Installation Destination**: select the internal disk, *Automatic*, tick **Encrypt my data**,
+   *Reclaim space → Delete all*. Choose a LUKS passphrase; it stays valid until Part 4 step 5, keep it in Bitwarden for now.
+5. User: `rene`, **administrator**, with the **same password as on the old laptop** (then the migrated
+   KWallet unlocks at login). Depending on the installer version, the user is created after the first boot instead.
+6. Install, reboot, remove the stick. Enter the LUKS passphrase and log in (Plasma).
 
-> If the installer installs without showing Installation Destination, or fails: use the fallback at the bottom.
+## Part 4: first boot (new laptop, ~25 min)
 
-## Part 4: first boot (new laptop, ~20 min)
-
-1. Check the image source:
+1. Switch to this image (downloads ~3 GB, no login needed):
    ```bash
-   sudo bootc status
+   sudo bootc switch ghcr.io/rpdiep/laptop-image:latest
    ```
-   It must show `ghcr.io/rpdiep/laptop-image:latest` as the booted image.
-   If it shows something else, run `sudo bootc switch ghcr.io/rpdiep/laptop-image:latest` and reboot.
+   Reboot. At the login screen pick session **niri** (it is remembered). `sudo bootc status` must now show
+   `ghcr.io/rpdiep/laptop-image:latest` as booted.
 2. Find the LUKS partition (note the `/dev/...` name, e.g. `/dev/nvme0n1p3`):
    ```bash
    sudo blkid -t TYPE=crypto_LUKS
@@ -110,14 +114,18 @@ The workflow runs daily at 04:00 UTC, on every push that changes the image, and 
    sudo systemd-cryptenroll --wipe-slot=password /dev/nvme0n1p3
    ```
    Never use `--wipe-slot=tpm2`: that removes the PIN slot.
-6. Allow yourself to use libvirt:
+6. Dutch formats with English UI, like the old laptop:
+   ```bash
+   sudo localectl set-locale LANG=en_US.UTF-8 LC_NUMERIC=nl_NL.UTF-8 LC_TIME=nl_NL.UTF-8 LC_MONETARY=nl_NL.UTF-8 LC_PAPER=nl_NL.UTF-8 LC_MEASUREMENT=nl_NL.UTF-8
+   ```
+7. Allow yourself to use libvirt:
    ```bash
    grep -q '^libvirt:' /etc/group || grep '^libvirt:' /usr/lib/group | sudo tee -a /etc/group
    ```
    ```bash
    sudo usermod -aG libvirt "$USER"
    ```
-7. Flatpaks install by themselves ~3 min after boot. Follow with `journalctl -fu laptop-flatpak-sync`.
+8. Flatpaks install by themselves ~3 min after boot. Follow with `journalctl -fu laptop-flatpak-sync`.
 
 ## Part 5: home directory (new laptop)
 
@@ -148,17 +156,6 @@ Follow the README of the private dotfiles repo: it copies SSH keys and KWallet f
 - **Add a Flatpak**: add it to `flatpaks.list` and push, or just `flatpak install flathub <id>`.
 - **New Fedora release**: change `FEDORA_VERSION` in `Containerfile` (and the Pritunl repo version in
   `system_files/etc/yum.repos.d/pritunl.repo` once Pritunl publishes it), push, reboot after the build.
-
-## Fallback: official Kinoite ISO + bootc switch
-
-If the custom ISO misbehaves:
-
-1. Install from the official Fedora Kinoite 45 ISO (Encrypt my data, create user `rene`).
-2. Switch to this image:
-   ```bash
-   sudo bootc switch ghcr.io/rpdiep/laptop-image:latest
-   ```
-3. Reboot and continue with Part 4 step 2.
 
 ## Troubleshooting
 
