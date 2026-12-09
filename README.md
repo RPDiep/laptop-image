@@ -13,7 +13,7 @@ nothing personal; the personal configs (dotfiles, SSH config) live in a separate
 |---|---|
 | `Containerfile`, `build_files/build.sh` | Packages, services, initramfs. Add RPMs here. |
 | `system_files/` | Copied into `/` of the image (PAM, portals, env, logind, units, fonts). |
-| `system_files/usr/share/laptop-image/flatpaks.list` | Flathub apps, installed system-wide on boot and updated daily. |
+| `system_files/usr/share/laptop-image/flatpaks.list` | Flathub apps. This image's own `laptop-flatpak-sync.timer` (not a Kinoite feature) installs them system-wide 3 min after boot and updates all Flatpaks daily. |
 | `iso/get-iso.sh` | Downloads and verifies the official Kinoite installer ISO. |
 | `.github/workflows/build.yml` | Builds and pushes the image: weekly, on push, or by hand. |
 | private dotfiles repo | Configs for `~` and the script that copies SSH keys/KWallet from the old laptop. |
@@ -125,7 +125,10 @@ bootc-image-builder doesn't work for Fedora 45: its build root uses CentOS 9's r
    ```bash
    sudo usermod -aG libvirt "$USER"
    ```
-8. Flatpaks install by themselves ~3 min after boot. Follow with `journalctl -fu laptop-flatpak-sync`.
+8. The Flatpaks from `flatpaks.list` install by themselves ~3 min after the first boot into this image
+   (`laptop-flatpak-sync.timer`, part of this image). Follow with `journalctl -fu laptop-flatpak-sync`,
+   or start it right away with `sudo systemctl start laptop-flatpak-sync`. Kinoite's own preinstalled
+   Fedora Flatpaks stay as they are.
 
 ## Part 5: home directory (new laptop)
 
