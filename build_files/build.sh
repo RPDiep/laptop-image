@@ -41,6 +41,14 @@ ln -sf ../laptop-desktop-overrides.service /usr/lib/systemd/user/niri.service.wa
 systemctl --global enable ssh-agent.socket
 systemctl --global disable gcr-ssh-agent.socket || true
 
+### xwaylandvideobridge (from Kinoite) lets X11 apps share screens in Plasma. Under
+# niri it is an empty black window that keeps coming back: autostart it in Plasma only.
+for f in $(grep -l xwaylandvideobridge /etc/xdg/autostart/*.desktop /usr/share/autostart/*.desktop 2>/dev/null); do
+    if grep -q '^NotShowIn=' "$f"; then sed -i 's/^NotShowIn=/NotShowIn=niri;/' "$f"
+    else sed -i '/^\[Desktop Entry\]/a NotShowIn=niri;' "$f"; fi
+    grep -H NotShowIn "$f"
+done
+
 ### Login screen (Plasma Login Manager): unlock KWallet at login. ksecretd is
 # started through a wrapper that waits for the compositor's Wayland socket
 # (it aborts without a display, and niri starts after the PAM session).
