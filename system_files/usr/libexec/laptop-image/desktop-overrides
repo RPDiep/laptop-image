@@ -1,0 +1,22 @@
+#!/usr/bin/bash
+# Per-user launcher overrides: add --password-store=gnome-libsecret to the
+# Flatpak apps in password-store-apps.list. Regenerated at every niri login so
+# they follow Flatpak updates. Files without our marker are never touched.
+set -uo pipefail
+LIST=/usr/share/laptop-image/password-store-apps.list
+SRC=/var/lib/flatpak/exports/share/applications
+DST="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+MARK="X-Laptop-Image-Override=true"
+FLAG="--password-store=gnome-libsecret"
+mkdir -p "$DST"
+
+grep -vE '^\s*(#|$)' "$LIST" | while read -r app; do
+    src="$SRC/$app.desktop" dst="$DST/$app.desktop"
+    [[ -f "$src" ]] || continue
+    if [[ -f "$dst" ]] && ! grep -q "^$MARK" "$dst"; then
+        continue   # the user's own override
+    fi
+    sed -e "/^Exec=/ s| $app | $app $FLAG |" -e "/^\[Desktop Entry\]/a $MARK" "$src" > "$dst.tmp"
+    mv "$dst.tmp" "$dst"
+done
+update-desktop-database "$DST" 2>/dev/null || true

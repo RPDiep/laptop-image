@@ -1,0 +1,17 @@
+# Flathub apps installed system-wide by laptop-flatpak-sync.service.
+# Removing a line does not uninstall the app.
+com.vivaldi.Vivaldi
+com.slack.Slack
+org.signal.Signal
+org.telegram.desktop
+net.thunderbird.Thunderbird
+com.bitwarden.desktop
+com.yubico.yubioath
+com.visualstudio.code
+org.libreoffice.LibreOffice
+org.wireshark.Wireshark
+org.fedoraproject.MediaWriter
+com.calibre_ebook.calibre
+org.gimp.GIMP
+com.spotify.Client
+net.openra.OpenRA

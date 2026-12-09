@@ -1,0 +1,7 @@
+[Unit]
+Description=Launcher overrides: Flatpak browsers/Electron apps use KWallet
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/laptop-image/desktop-overrides

@@ -1,0 +1,2 @@
+# Try the TPM2 token (with PIN) first; without one, fall back to the passphrase.
+kargs = ["rd.luks.options=tpm2-device=auto,discard"]
