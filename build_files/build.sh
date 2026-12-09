@@ -21,7 +21,8 @@ dnf -y install -x oo7-daemon -x oo7-portal -x gnome-keyring -x swaylock -x fuzze
     pritunl-client-electron \
     libvirt-daemon-kvm libvirt-daemon-config-network qemu-kvm virt-manager \
     brightnessctl cliphist playerctl wl-clipboard \
-    zsh oh-my-posh alacritty distrobox git glow telnet neovim
+    zsh oh-my-posh alacritty distrobox git glow telnet neovim \
+    yubikey-manager
 
 ### Services
 systemctl enable plasmalogin.service   # Kinoite's login screen (already the default)
