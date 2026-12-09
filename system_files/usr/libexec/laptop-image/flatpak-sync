@@ -16,5 +16,10 @@ done < <(grep -vE '^\s*(#|$)' "$LIST")
 # Signal's Flathub wrapper picks the store from this variable.
 flatpak override --system --env=SIGNAL_PASSWORD_STORE=gnome-libsecret org.signal.Signal
 
-flatpak update --system -y --noninteractive || rc=1
+# Only Flathub refs: Fedora's own remote (preinstalled KDE apps) needs a desktop session bus
+# for its tokens, which this system service has no access to. Discover updates those.
+mapfile -t refs < <(flatpak list --system --columns=ref,origin | awk '$2 == "flathub" {print $1}')
+if (( ${#refs[@]} )); then
+    flatpak update --system -y --noninteractive "${refs[@]}" || rc=1
+fi
 exit $rc
