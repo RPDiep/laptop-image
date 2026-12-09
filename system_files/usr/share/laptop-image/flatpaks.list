@@ -4,7 +4,6 @@ com.vivaldi.Vivaldi
 com.slack.Slack
 org.signal.Signal
 org.telegram.desktop
-org.mozilla.thunderbird
 com.bitwarden.desktop
 com.yubico.yubioath
 com.visualstudio.code
