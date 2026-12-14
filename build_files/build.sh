@@ -60,6 +60,10 @@ for p in oo7-daemon gnome-keyring; do
     ! rpm -q "$p" >/dev/null || { echo "$p got installed; it would compete with KWallet"; exit 1; }
 done
 
+### Audio: Dell XPS 13 9370 headset mic auto-switch (profile set picked by a udev rule
+# for that model only; see the script and README)
+bash "$(dirname "$0")/acp-dell-headset-jack.sh"
+
 ### Fonts (MesloLGS NF for oh-my-posh)
 fc-cache -f /usr/share/fonts/meslo-lgs-nf
 

@@ -38,6 +38,11 @@ Key decisions:
   file dialogs via KDE, secrets via KWallet. Electron apps run on Wayland via `ELECTRON_OZONE_PLATFORM_HINT=auto`.
 - **Lid closed + dock**: keeps running when docked (dock or external display connected), suspends otherwise.
   niri turns the internal panel off when the lid is closed.
+- **Headset mic (Dell XPS 13 9370 only)**: the combo jack can't tell headset from headphones, and PipeWire kept
+  the internal mic active when a headset was plugged in. A udev rule (`91-laptop-dell-headset-jack.rules`, PCI
+  subsystem `1028:07e6`) gives that card a profile set made by `build_files/acp-dell-headset-jack.sh`: internal
+  mic off while the jack is plugged in, so calls use the headset mic. Other laptops (the Lenovo) are untouched.
+  Downside: plain headphones without a mic also turn the internal mic off.
 - **Display scale**: no fixed scale for `eDP-1`; niri picks it from the panel (4K 15" → 2, full HD → 1).
 
 ---
@@ -167,5 +172,7 @@ Follow the README of the private dotfiles repo: it copies SSH keys and KWallet f
 - **No PIN prompt but passphrase prompt after an update**: Secure Boot state changed (PCR 7). Unlock with the
   recovery key, then remove the stale TPM slot (the one exception to "never `--wipe-slot=tpm2`") and enrol again:
   `sudo systemd-cryptenroll --wipe-slot=tpm2 /dev/...` followed by the enrol command.
+- **Headset mic not used** (XPS 13): `udevadm info /sys/class/sound/card0 | grep ACP_PROFILE_SET` must show
+  `laptop-dell-headset-jack.conf`. Manual switch: `pactl set-source-port @DEFAULT_SOURCE@ analog-input-headset-mic`.
 - **Build fails in CI**: the job log shows which `dnf` package failed; Pritunl repo hiccups are the usual cause. Re-run the job.
 - **Disk full in CI**: the workflow frees ~20 GB first; if the image grows, add more paths to that step.
