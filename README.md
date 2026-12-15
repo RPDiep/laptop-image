@@ -38,11 +38,11 @@ Key decisions:
   file dialogs via KDE, secrets via KWallet. Electron apps run on Wayland via `ELECTRON_OZONE_PLATFORM_HINT=auto`.
 - **Lid closed + dock**: keeps running when docked (dock or external display connected), suspends otherwise.
   niri turns the internal panel off when the lid is closed.
-- **Headset mic (Dell XPS 13 9370 only)**: the combo jack can't tell headset from headphones, and PipeWire kept
+- **Headset (Dell XPS 13 9370 only)**: the combo jack can't tell headset from headphones, and PipeWire kept
   the internal mic active when a headset was plugged in. A udev rule (`91-laptop-dell-headset-jack.rules`, PCI
   subsystem `1028:07e6`) gives that card a profile set made by `build_files/acp-dell-headset-jack.sh`: internal
-  mic off while the jack is plugged in, so calls use the headset mic. Other laptops (the Lenovo) are untouched.
-  Downside: plain headphones without a mic also turn the internal mic off.
+  mic and speakers off while the jack is plugged in, so calls use the headset (also when plugged in at boot).
+  Other laptops (the Lenovo) are untouched. Downside: plain headphones without a mic also turn the internal mic off.
 - **Display scale**: no fixed scale for `eDP-1`; niri picks it from the panel (4K 15" → 2, full HD → 1).
 
 ---
