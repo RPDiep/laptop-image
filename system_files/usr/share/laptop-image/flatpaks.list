@@ -10,7 +10,6 @@ com.visualstudio.code
 org.libreoffice.LibreOffice
 org.wireshark.Wireshark
 org.fedoraproject.MediaWriter
-com.calibre_ebook.calibre
 org.gimp.GIMP
 com.spotify.Client
 net.openra.OpenRA
