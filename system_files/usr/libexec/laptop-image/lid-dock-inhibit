@@ -28,9 +28,10 @@ while :; do
     if external_connected; then
         if [[ -z $lock ]] || ! kill -0 "$lock" 2>/dev/null; then
             # systemd-inhibit runs its command once it has the lock, so "ready" means locked.
+            # It drops NOTIFY_SOCKET from the command's environment, so pass that along.
             systemd-inhibit --what=handle-lid-switch --mode=block --who="laptop-image" \
                 --why="External display connected" \
-                bash -c 'systemd-notify --ready; exec sleep infinity' &
+                bash -c 'NOTIFY_SOCKET=$1 systemd-notify --ready; exec sleep infinity' _ "${NOTIFY_SOCKET-}" &
             lock=$!
         fi
     elif [[ -n $lock ]]; then
