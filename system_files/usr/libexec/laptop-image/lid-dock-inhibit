@@ -1,0 +1,40 @@
+#!/usr/bin/bash
+# Keep the lid switch from suspending the laptop while an external display is connected.
+# logind only counts displays that are switched on. Between the boot splash and the login
+# screen (and between login screen and desktop) none are, so with the lid closed it takes
+# the laptop for undocked and suspends. This looks at "connected" instead and holds a
+# handle-lid-switch lock. Without external display the lock is released: normal lid behaviour.
+set -u
+DRM=${DRM:-/sys/class/drm}
+INTERVAL=${INTERVAL:-5}
+lock=
+
+external_connected() {
+    local f state
+    for f in "$DRM"/card*-*/status; do
+        case $f in *-eDP-*|*-LVDS-*|*-DSI-*|*-Writeback-*|*-Virtual-*|*-Unknown-*) continue ;; esac
+        # MST connectors disappear when the dock is unplugged.
+        { read -r state < "$f"; } 2>/dev/null || continue
+        [[ $state == connected ]] && return 0
+    done
+    return 1
+}
+
+release() { [[ -n $lock ]] && kill "$lock" 2>/dev/null && wait "$lock" 2>/dev/null; lock=; }
+trap 'release; exit 0' TERM INT
+
+external_connected || systemd-notify --ready
+while :; do
+    if external_connected; then
+        if [[ -z $lock ]] || ! kill -0 "$lock" 2>/dev/null; then
+            # systemd-inhibit runs its command once it has the lock, so "ready" means locked.
+            systemd-inhibit --what=handle-lid-switch --mode=block --who="laptop-image" \
+                --why="External display connected" \
+                bash -c 'systemd-notify --ready; exec sleep infinity' &
+            lock=$!
+        fi
+    elif [[ -n $lock ]]; then
+        release
+    fi
+    sleep "$INTERVAL" & wait $!
+done

@@ -32,6 +32,7 @@ systemctl enable virtqemud.socket virtnetworkd.socket virtstoraged.socket virtno
 systemctl disable rpm-ostreed-automatic.timer || true
 systemctl enable bootc-fetch-apply-updates.timer
 systemctl enable laptop-flatpak-sync.timer
+systemctl enable laptop-lid-dock-inhibit.service   # lid closed + dock: no suspend during boot/login
 
 # User units, for every user (only start in a niri session where noted).
 mkdir -p /usr/lib/systemd/user/niri.service.wants
@@ -59,6 +60,14 @@ grep -c 'kwalletd=/usr/libexec/laptop-image/ksecretd-wait-wayland' "$PAM" | grep
 for p in oo7-daemon gnome-keyring; do
     ! rpm -q "$p" >/dev/null || { echo "$p got installed; it would compete with KWallet"; exit 1; }
 done
+
+# Booted with a dock + monitors attached, the greeter's kwin_wayland got "Failed to open drm
+# node /dev/dri/card0: Permission denied" and all screens stayed black (seen on the T14).
+# The card is root:video plus a per-session ACL; membership of video doesn't depend on that ACL.
+grep -q '^video:' /usr/lib/group || { echo "no video group in /usr/lib/group"; exit 1; }
+grep -qE '^video:.*[:,]plasmalogin(,|$)' /usr/lib/group \
+    || sed -i -E '/^video:/ { s/:$/:plasmalogin/; t; s/$/,plasmalogin/ }' /usr/lib/group
+grep -E '^video:.*[:,]plasmalogin(,|$)' /usr/lib/group
 
 ### Audio: Dell XPS 13 9370 headset auto-switch (profile set picked by a udev rule
 # for that model only; see the script and README)

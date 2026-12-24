@@ -1,0 +1,16 @@
+[Unit]
+Description=Ignore the lid switch while an external display is connected
+Wants=systemd-logind.service
+After=systemd-logind.service dbus.socket
+# The splash switches the displays off when it quits; have the lock before that.
+Before=plymouth-quit.service plymouth-quit-wait.service plasmalogin.service
+
+[Service]
+Type=notify
+NotifyAccess=all
+ExecStart=/usr/libexec/laptop-image/lid-dock-inhibit
+TimeoutStartSec=10
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
