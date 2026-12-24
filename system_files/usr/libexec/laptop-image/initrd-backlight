@@ -1,0 +1,27 @@
+#!/usr/bin/bash
+# Runs in the initramfs. ThinkPad T14 Gen 7: booted with the dock attached and BIOS "Boot
+# Display Device" on external, the laptop panel is almost dark at the LUKS PIN prompt.
+# Writes the brightness every second for 30 s, because the dock's displays are set up ~6 s
+# after the graphics driver loads and a single write at load time had no effect.
+# After the root switch systemd-backlight restores the brightness you last used.
+DMI=${DMI:-/sys/class/dmi/id/product_version}
+BL=${BL:-/sys/class/backlight/intel_backlight}
+TRIES=${TRIES:-30}
+PERCENT=60
+
+read -r model < "$DMI" || exit 0
+[[ $model == "ThinkPad T14 Gen 7" ]] || exit 0
+
+last=
+for ((i = 1; i <= TRIES; i++)); do
+    if [[ -w $BL/brightness ]]; then
+        read -r max < "$BL/max_brightness"
+        read -r now < "$BL/brightness"
+        read -r actual < "$BL/actual_brightness"
+        echo $((max * PERCENT / 100)) > "$BL/brightness"
+        # Log changes only: shows what the panel was set to and whether something resets it.
+        [[ "$now/$actual" == "$last" ]] || echo "try $i: found brightness=$now actual=$actual max=$max, set ${PERCENT}%"
+        last="$now/$actual"
+    fi
+    sleep 1
+done

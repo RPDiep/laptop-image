@@ -81,6 +81,9 @@ KVER="$(ls /usr/lib/modules | sort -V | tail -1)"
 DRACUT_NO_XATTR=1 dracut --no-hostonly --kver "$KVER" --reproducible --zstd -v \
     --add "ostree tpm2-tss" -f "/usr/lib/modules/$KVER/initramfs.img"
 chmod 0600 "/usr/lib/modules/$KVER/initramfs.img"
+for f in usr/libexec/laptop-image/initrd-backlight usr/lib/systemd/system/initrd.target.wants/laptop-initrd-backlight.service; do
+    lsinitrd "/usr/lib/modules/$KVER/initramfs.img" | grep -F "$f" || { echo "$f missing in the initramfs"; exit 1; }
+done
 
 ### Cleanup
 dnf clean all

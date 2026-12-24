@@ -1,0 +1,11 @@
+[Unit]
+Description=Make the laptop panel readable at the LUKS PIN prompt (ThinkPad T14 Gen 7)
+DefaultDependencies=no
+ConditionPathExists=/etc/initrd-release
+# Stop before the real system takes over and restores the saved brightness.
+Conflicts=initrd-switch-root.target
+Before=initrd-switch-root.target
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/laptop-image/initrd-backlight

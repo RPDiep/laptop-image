@@ -1,5 +1,0 @@
-# ThinkPad T14 Gen 7: booted with the dock attached and BIOS "Boot Display Device" on external,
-# the firmware leaves the laptop panel almost dark, so the LUKS PIN prompt is hard to read.
-# Set ~60% (max 174545) in the initramfs only; after the root switch systemd-backlight
-# restores the brightness you last used. Added to the initramfs by 91-laptop-t14-backlight.conf.
-ACTION=="add", SUBSYSTEM=="backlight", KERNEL=="intel_backlight", TEST=="/etc/initrd-release", ATTR{[dmi/id]product_version}=="ThinkPad T14 Gen 7", ATTR{brightness}="104727"

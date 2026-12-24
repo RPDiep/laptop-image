@@ -48,8 +48,9 @@ Key decisions:
   Other laptops (the Lenovo) are untouched. Downside: plain headphones without a mic also turn the internal mic off.
 - **Booting docked**: the login screen's user `plasmalogin` is in the `video` group (`build.sh`). Without it, booting
   with the dock attached gave black screens after the PIN: `Failed to open drm node /dev/dri/card0: Permission denied`.
-- **Panel brightness at the PIN prompt (ThinkPad T14 Gen 7 only)**: `92-laptop-t14-backlight.rules` sets ~60% in the
-  initramfs, because the firmware leaves the panel almost dark when it boots on the external displays.
+- **Panel brightness at the PIN prompt (ThinkPad T14 Gen 7 only)**: `laptop-initrd-backlight.service` runs in the
+  initramfs and sets 60%, because the panel is almost dark there when booting with the dock attached.
+  What it found: `journalctl -b -u laptop-initrd-backlight`.
 - **Display scale**: no fixed scale for `eDP-1`; niri picks it from the panel (4K 15" → 2, full HD → 1).
 
 ---
